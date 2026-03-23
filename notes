@@ -1,0 +1,144 @@
+from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import (QInputDialog, QTextEdit, QLineEdit, QListWidget, QApplication, QWidget, QHBoxLayout, QVBoxLayout, QPushButton, QLabel)
+import json
+
+def show_results():
+    if noteList.selectedItems():
+        name = noteList.selectedItems()[0].text()
+        inputText.setText(notes[name]['текст'])
+        tagsList.clear()
+        tagsList.addItems(notes[name]['теги'])
+
+def add_note():
+    text = inputText.toPlainText()
+    note_name, result = QInputDialog.getText(mw, "Добавить заметку", "Название заметки:")
+    if result and note_name != "":
+        notes[note_name] = {"текст": text, "теги": []}
+        with open("notes_data.json", "w", encoding="utf-8") as file:
+            json.dump(notes, file, ensure_ascii=False, indent=4)
+        noteList.clear()
+        noteList.addItems(notes)
+
+def del_note():
+    if noteList.selectedItems():
+        name = noteList.selectedItems()[0].text()
+        del notes[name]
+        with open("notes_data.json", "w", encoding="utf-8") as file:
+            json.dump(notes, file, ensure_ascii=False, indent=4)
+        tagsList.clear()
+        noteList.clear()
+        noteList.addItems(notes)
+        inputText.clear()
+
+def save_note():
+    if noteList.selectedItems():
+        name = noteList.selectedItems()[0].text()
+        notes[name]['текст'] = inputText.toPlainText()
+        with open("notes_data.json", "w", encoding="utf-8") as file:
+            json.dump(notes, file, ensure_ascii=False, indent=4)
+
+def search_tag():
+    tag = enterTag.text()
+    if searchNoteBtn.text() == 'Искать заметки по тегу' and tag:
+        notes_filtered = {}
+        for note in notes:
+            if tag in notes[note]['теги']:
+                notes_filtered[note] = notes[note]
+        searchNoteBtn.setText("Сбросить поиск")
+        noteList.clear()
+        tagsList.clear()
+        noteList.addItems(notes_filtered)
+    elif searchNoteBtn.text() == 'Сбросить поиск':
+        enterTag.clear()
+        noteList.clear()
+        tagsList.clear()
+        noteList.addItems(notes)
+        searchNoteBtn.setText('Искать заметки по тегу')
+
+def add_tag():
+    if noteList.selectedItems():
+        name = noteList.selectedItems()[0].text()
+        tag = enterTag.text()
+        if tag and tag not in notes[name]['теги']:
+            notes[name]['теги'].append(tag)
+            tagsList.addItem(tag)
+            enterTag.clear()
+            with open("notes_data.json", "w", encoding="utf-8") as file:
+                json.dump(notes, file, ensure_ascii=False, indent=4)
+
+def del_tag():
+    if noteList.selectedItems() and tagsList.selectedItems():
+        name = noteList.selectedItems()[0].text()
+        tag = tagsList.selectedItems()[0].text()
+        notes[name]['теги'].remove(tag)
+        tagsList.clear()
+        tagsList.addItems(notes[name]['теги'])
+        with open("notes_data.json", "w", encoding="utf-8") as file:
+            json.dump(notes, file, ensure_ascii=False, indent=4)
+
+app = QApplication([])
+mw = QWidget()
+mw.setWindowTitle('Умные заметки')
+mw.resize(1000, 700)
+
+inputText = QTextEdit()
+noteList = QListWidget()
+tagsList = QListWidget()
+noteListLabel = QLabel('Список заметок')
+enterTag = QLineEdit()
+enterTag.setPlaceholderText('Введите тег')
+enterTagLabel = QLabel('Список тегов')
+createNoteBtn = QPushButton('Создать заметку')
+delNoteBtn = QPushButton('Удалить заметку')
+saveNoteBtn = QPushButton('Сохранить заметку')
+addToNoteBtn = QPushButton('Добавить к заметке')
+unpinNoteBtn = QPushButton('Открепить от заметки')
+searchNoteBtn = QPushButton('Искать заметки по тегу')
+
+mainLine = QHBoxLayout()
+V1Line = QVBoxLayout()
+H1Line = QHBoxLayout()
+H2Line = QHBoxLayout()
+
+mainLine.addWidget(inputText)
+V1Line.addWidget(noteListLabel)
+V1Line.addWidget(noteList)
+V1Line.addLayout(H1Line)
+H1Line.addWidget(createNoteBtn)
+H1Line.addWidget(delNoteBtn)
+V1Line.addWidget(saveNoteBtn)
+V1Line.addWidget(enterTagLabel)
+V1Line.addWidget(tagsList)
+V1Line.addWidget(enterTag)
+V1Line.addLayout(H2Line)
+H2Line.addWidget(addToNoteBtn)
+H2Line.addWidget(unpinNoteBtn)
+V1Line.addWidget(searchNoteBtn)
+mainLine.addLayout(V1Line)
+
+mw.setLayout(mainLine)
+
+createNoteBtn.clicked.connect(add_note)
+delNoteBtn.clicked.connect(del_note)
+saveNoteBtn.clicked.connect(save_note)
+searchNoteBtn.clicked.connect(search_tag)
+addToNoteBtn.clicked.connect(add_tag)
+unpinNoteBtn.clicked.connect(del_tag)
+noteList.itemClicked.connect(show_results)
+
+try:
+    with open("notes_data.json", "r", encoding='utf-8') as file:
+        notes = json.load(file)
+except:
+    notes = {
+        "Добро пожаловать!": {
+            "текст": "Это лучшее приложение для заметок!",
+            "теги": ["добро", "инструкция"]
+        }
+    }
+    with open("notes_data.json", "w", encoding="utf-8") as file:
+        json.dump(notes, file, ensure_ascii=False, indent=4)
+
+noteList.addItems(notes)
+mw.show()
+app.exec_()
